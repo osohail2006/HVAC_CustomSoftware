@@ -1,5 +1,6 @@
 import "server-only";
 import { mkdir, readFile, rename, writeFile } from "fs/promises";
+import os from "os";
 import path from "path";
 import { seed } from "@/data/seed";
 import type { Appointment, Customer, Equipment, Expense, Invoice, Job, Session, Technician, User } from "@/types";
@@ -22,18 +23,26 @@ export type Db = {
   counters: Record<string, number>;
 };
 
-const FILE = path.join(process.cwd(), ".data", "db.json");
+// Vercel and other serverless platforms may have a read-only project directory.
+// Use an ephemeral temp directory there; local development keeps .data/db.json.
+const FILE = process.env.VERCEL
+  ? path.join(os.tmpdir(), "furnace-ac-experts", "db.json")
+  : path.join(process.cwd(), ".data", "db.json");
 // On globalThis so hot reloads in development share one copy.
 const g = globalThis as typeof globalThis & { __db?: Promise<Db>; __queue?: Promise<unknown> };
 
 async function save(db: Db) {
   const json = JSON.stringify(db, null, 1);
-  await mkdir(path.dirname(FILE), { recursive: true });
   try {
-    await writeFile(`${FILE}.tmp`, json);
-    await rename(`${FILE}.tmp`, FILE);
+    await mkdir(path.dirname(FILE), { recursive: true });
+    try {
+      await writeFile(`${FILE}.tmp`, json);
+      await rename(`${FILE}.tmp`, FILE);
+    } catch {
+      await writeFile(FILE, json);
+    }
   } catch {
-    await writeFile(FILE, json); // Windows can briefly lock the file (OneDrive, antivirus)
+    // Serverless project filesystems can be read-only. Keep this instance in memory.
   }
 }
 
@@ -42,7 +51,11 @@ async function load(): Promise<Db> {
   try {
     text = await readFile(FILE, "utf8");
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") {
+      const db = seed();
+      g.__db = Promise.resolve(db);
+      return db;
+    }
     const db = seed();
     await save(db);
     return db;

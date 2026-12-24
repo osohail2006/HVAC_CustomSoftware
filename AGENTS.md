@@ -55,10 +55,11 @@ Pages, components and actions should not need changes.
 
 ## Status
 Working with dummy data: login and two roles, overview with date ranges, customers with service history, jobs with equipment used, invoices (tax, print/PDF, partial and full payments, dues, overdue, cancel), appointments (week board, technician availability), technicians, stock, expenses, equipment profit, search.
+Serverless-safe login fallback added for read-only/deployment filesystems; authentication uses signed stateless cookies.
 Checked in Chrome with an automated run of the main flows as both roles, plus phone width.
 
 ## To do
-Real database · User management and password change (users exist only in the seed) · Login attempt limit · Upgrade Next.js from 14.2.5 before hosting (security fixes) · Automatic Google Calendar sync · Email invoices · Maintenance plans · Technician phone view with checklist and signature · CSV/Excel import.
+Real database · Set `SESSION_SECRET` in the Vercel environment · User management and password change (users exist only in the seed) · Login attempt limit · Upgrade Next.js from 14.2.5 before hosting (security fixes) · Automatic Google Calendar sync · Email invoices · Maintenance plans · Technician phone view with checklist and signature · CSV/Excel import.
 
 ## Decision log
 - Data entry sees customers, jobs (including each job's service charge), appointments and stock counts. No invoices, dues, revenue, expenses, buy/sell prices or profit. They can add and edit records, but not change stock.
